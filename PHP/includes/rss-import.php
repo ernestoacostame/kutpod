@@ -280,7 +280,10 @@ function kp_import_run(int $jobId, ?callable $tick = null): void {
       } catch (Throwable $e) { /* portada opcional */ }
     }
 
-    $slug = kp_slugify($item['title']);
+    // Castopod usa la URL del episodio como guid: conservar su slug mantiene válidos los enlaces antiguos
+    $slug = preg_match('~/@[^/]+/episodes/([a-z0-9\-]+)/?$~i', $item['guid'], $mSlug)
+      ? strtolower($mSlug[1])
+      : kp_slugify($item['title']);
     $insertEp->execute([
       $podcastId,
       $opts['preserve_guid'] ? $item['guid'] : bin2hex(random_bytes(8)),

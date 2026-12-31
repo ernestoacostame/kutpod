@@ -8,11 +8,13 @@
 //   php php/cli/import-worker.php --all     (procesa todos los queued)
 //
 // Recomendado en producción · cron cada minuto:
-//   * * * * * cd /var/www/kutpod && php php/cli/import-worker.php --queue >> /var/log/kutpod-import.log 2>&1
+//   * * * * * cd /var/www/kutpod && php cli/import-worker.php --queue >> /var/log/kutpod-import.log 2>&1
 
 require_once __DIR__ . '/../includes/rss-import.php';
 
 if (php_sapi_name() !== 'cli') { http_response_code(403); exit('CLI only'); }
+
+kp_import_ensure_schema(); // import_jobs no existe hasta la primera importación
 
 $arg = $argv[1] ?? '';
 if (!$arg) { fwrite(STDERR, "Uso: import-worker.php <job_id> | --queue | --all\n"); exit(1); }
@@ -45,7 +47,11 @@ if ($arg === '--queue') {
   if (!$id) { echo "(no hay jobs en cola)\n"; exit(0); }
   run_one($id);
 } elseif ($arg === '--all') {
-  while ($id = pick_one()) run_one($id);
+  $last = null;
+  while (($id = pick_one()) && $id !== $last) { // no insistir con un job que ya ejecuta otro proceso
+    run_one($id);
+    $last = $id;
+  }
 } else {
   run_one((int)$arg);
 }

@@ -123,6 +123,11 @@ function kp_import_run(int $jobId, ?callable $tick = null): void {
   if (!$job) throw new RuntimeException("Job $jobId no existe");
   if (in_array($job['status'], ['done','failed'], true)) return;
 
+  // Un solo proceso por job: el cron y el panel pueden intentar ejecutarlo a la vez.
+  // El bloqueo se libera solo si el proceso muere, así que el job se puede reanudar.
+  $lock = fopen(sys_get_temp_dir() . '/kp_import_' . md5(__DIR__) . "_$jobId.lock", 'c');
+  if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return;
+
   set_time_limit(0);
   ignore_user_abort(true);
 

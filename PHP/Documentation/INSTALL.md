@@ -123,7 +123,7 @@ server {
 * * * * * php /tu/ruta/kutpod/cli/op3-worker.php >> /dev/null 2>&1
 
 # Procesa las importaciones de RSS largas en segundo plano (1 vez por minuto)
-* * * * * php /tu/ruta/kutpod/cli/import-worker.php >> /dev/null 2>&1
+* * * * * php /tu/ruta/kutpod/cli/import-worker.php --queue >> /dev/null 2>&1
 
 # Envía los mensajes/episodios al Fediverso (1 vez por minuto)
 * * * * * php /tu/ruta/kutpod/cli/ap-deliver.php >> /dev/null 2>&1

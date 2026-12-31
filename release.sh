@@ -95,9 +95,11 @@ STAGE_DIR=$(mktemp -d)
 cd "$KUTPOD_DIR"
 
 # Copiar solo archivos rastreados por git de PHP/ (excluyendo storage, media, tests y configs locales)
+# storage/schema.sql sí va incluido: sin él una instalación nueva no puede crear las tablas
 git ls-files -z PHP/ \
   | grep -zZv -e '^PHP/storage/' -e '^PHP/media/' -e '^PHP/\.htaccess$' -e '^PHP/scratch/' \
     -e '^PHP/test/' -e '^PHP/tests/' \
+  | { cat; printf 'PHP/storage/schema.sql\0'; } \
   | xargs -0 -I{} bash -c 'src="$1"; dst="${2}/${src#PHP/}"; mkdir -p "$(dirname "$dst")"; cp -a "$src" "$dst"' _ {} "$STAGE_DIR"
 
 # Empaquetar con python3 (máxima compatibilidad universal) o bsdtar

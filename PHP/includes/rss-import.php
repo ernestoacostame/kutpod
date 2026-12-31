@@ -284,7 +284,7 @@ function kp_import_run(int $jobId, ?callable $tick = null): void {
     $insertEp->execute([
       $podcastId,
       $opts['preserve_guid'] ? $item['guid'] : bin2hex(random_bytes(8)),
-      $slug,
+      kp_import_unique_ep_slug($podcastId, $slug, $item['guid']),
       $item['title'],
       $item['season'],
       $item['number'],
@@ -336,6 +336,16 @@ function kp_import_run(int $jobId, ?callable $tick = null): void {
   $doneCount = $finalJob['done'] ?? 0;
   $failCount = $finalJob['failed'] ?? 0;
   kp_alert('import', 'Importación completada', "Se importaron $doneCount episodios" . ($failCount ? " ($failCount fallidos)" : '') . ($podName ? " en '$podName'" : '') . ".", '/admin/import');
+}
+
+// Evita chocar con UNIQUE(podcast_id, slug) cuando dos episodios comparten título.
+function kp_import_unique_ep_slug(int $podcastId, string $slug, string $guid): string {
+  $base = $slug;
+  $i = 2;
+  while (kp_one("SELECT id FROM episodes WHERE podcast_id = ? AND slug = ? AND guid <> ?", [$podcastId, $slug, $guid])) {
+    $slug = $base . '-' . $i++;
+  }
+  return $slug;
 }
 
 // ============================================================================

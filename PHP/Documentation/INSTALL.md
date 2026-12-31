@@ -76,12 +76,17 @@ server {
     rewrite ^/feed/([a-z0-9\-]+)\.xml$ /feed.php?slug=$1 last;
     rewrite ^/feed\.xml$ /feed.php?slug=all last;
 
+    # 3.b SEO: robots.txt y sitemap.xml dinámicos
+    rewrite ^/robots\.txt$ /robots-sitemap.php?type=robots last;
+    rewrite ^/sitemap\.xml$ /robots-sitemap.php?type=sitemap last;
+
     # 4. API REST
     rewrite ^/api/(.*)$ /api/index.php?route=$1 last;
 
     # 5. ActivityPub (Fediverso)
-    rewrite ^/\.well-known/webfinger$ /activitypub.php?action=webfinger last;
-    rewrite ^/ap/([a-z0-9\-]+)(/.*)?$ /activitypub.php?actor=$1 last;
+    rewrite ^/\.well-known/webfinger$ /activitypub.php?ap=webfinger last;
+    rewrite ^/users/([a-zA-Z0-9\-]+)/?$ /activitypub.php?ap=actor&slug=$1 last;
+    rewrite ^/users/([a-zA-Z0-9\-]+)/(inbox|outbox|followers|notes/[^/]+(?:/replies)?)/?$ /activitypub.php?ap=$2&slug=$1 last;
 
     # 6. Panel de Administración
     rewrite ^/admin/?$ /index.php last;
@@ -90,6 +95,8 @@ server {
     rewrite ^/admin/podcast/([a-z0-9\-]+)/edit/?$ /index.php?page=edit-podcast&id=$1 last;
 
     # 7. Sitio Público Frontend
+    rewrite ^/embed/@([a-zA-Z0-9\-]+)/([a-zA-Z0-9\-]+)/?$ /site.php?r=embed&show=$1&ep=$2 last;
+    rewrite ^/embed/([a-zA-Z0-9\-]+)/?$ /site.php?r=embed&ep=$1 last;
     rewrite ^/@([a-z0-9\-]+)/?$ /site.php?r=show&id=$1 last;
     rewrite ^/@([a-z0-9\-]+)/([a-z0-9\-]+)/?$ /site.php?r=episode&show=$1&ep=$2 last;
     rewrite ^/shows/?$ /site.php?r=shows last;
@@ -97,6 +104,7 @@ server {
     rewrite ^/p/([a-z0-9\-]+)/?$ /site.php?r=page&id=$1 last;
 
     # 8. Seguridad: Bloquear acceso directo a archivos internos
+    location ~ /\.(?!well-known) { deny all; } # .env, .htaccess, .git…
     location ~ ^/(pages|includes|api/handlers|public)/ { deny all; }
     location ~ ^/cli/(?!install\.php) { deny all; }
     location ~ ^/storage/(?!media/) { deny all; }

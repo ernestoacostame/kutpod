@@ -176,12 +176,12 @@ function kp_import_run(int $jobId, ?callable $tick = null): void {
     }
 
     $podcastId = kp_exec(
-      "INSERT INTO podcasts (slug,title,description,language,category,author,cover,color)
-       VALUES (?,?,?,?,?,?,?,?)",
+      "INSERT INTO podcasts (slug,title,description,language,category,author,cover,color,guid)
+       VALUES (?,?,?,?,?,?,?,?,?)",
       [$slug, $title, $channel['description'] ?? '',
        $channel['language'] ?? 'es', $channel['category'] ?? '',
        $channel['author'] ?? '', $coverRel ?: ($channel['image'] ?? null),
-       kp_random_color()]
+       kp_random_color(), $channel['guid'] ?? null]
     );
     $pdo->prepare("UPDATE import_jobs SET target_id = ? WHERE id = ?")->execute([$podcastId, $jobId]);
     kp_import_log($jobId, "Podcast creado: $slug (id=$podcastId)");
@@ -369,7 +369,11 @@ function kp_import_read_channel(string $file): array {
         $auth = $node->xpath('itunes:author');
         $cat = $node->xpath('itunes:category/@text');
         $itunesSummary = $node->xpath('itunes:summary');
+        $node->registerXPathNamespace('podcast', 'https://podcastindex.org/namespace/1.0');
+        $podGuid = $node->xpath('podcast:guid');
+        $podGuid = $podGuid ? strtolower(trim((string)$podGuid[0])) : '';
         $meta = [
+          'guid' => preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/', $podGuid) ? $podGuid : null,
           'title' => (string)$node->title,
           'description' => kp_html_to_markdown(trim((string)$node->description) ?: ($itunesSummary ? trim((string)$itunesSummary[0]) : '')),
           'language' => (string)$node->language,

@@ -151,6 +151,8 @@ function xml_sanitize(?string $str): string {
 }
 
 $base = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'www.tupodcast.com');
+// Las rutas locales llevan el dominio delante; las URL externas (feeds importados) se dejan como están
+$abs_url = fn($u) => preg_match('~^https?://~i', (string)$u) ? (string)$u : $base . $u;
 // Tracker nativo · cada enclosure pasa por /r/{show}/{ep}/audio.ext
 // Si op3 está OFF en el podcast, el tracker hace 302 directo sin loggear.
 $tracker = $base . '/r/' . rawurlencode($p['slug']) . '/';
@@ -505,7 +507,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
           $tr_type = 'application/json';
       }
     ?>
-    <podcast:transcript url="<?= e($base . $e['transcript_url']) ?>" type="<?= $tr_type ?>"/>
+    <podcast:transcript url="<?= e($abs_url($e['transcript_url'])) ?>" type="<?= $tr_type ?>"/>
     <?php
       if ($tr_type === 'text/vtt') {
           $tr_json_rel = preg_replace('/\.vtt$/i', '.json', (string)$e['transcript_url']);
@@ -516,7 +518,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     ?>
     <?php endif; ?>
     <?php if (!empty($e['chapters_url'])): ?>
-    <podcast:chapters url="<?= e($base . $e['chapters_url']) ?>" type="application/json+chapters"/>
+    <podcast:chapters url="<?= e($abs_url($e['chapters_url'])) ?>" type="application/json+chapters"/>
     <?php endif; ?>
     <?php if (!empty($e['location_name'])): ?>
     <podcast:location<?= (!empty($e['lat']) && !empty($e['lon'])) ? ' geo="geo:' . e($e['lat']) . ',' . e($e['lon']) . '"' : '' ?>><?= e($e['location_name']) ?></podcast:location>

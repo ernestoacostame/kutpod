@@ -165,7 +165,7 @@ $episodes = kp_q("SELECT * FROM episodes
                   WHERE podcast_id = ? 
                     AND (status = 'published' OR (status = 'scheduled' AND COALESCE(publish_at, created_at) <= ?))
                     AND hidden = 0
-                  ORDER BY COALESCE(publish_at, created_at) $order", [$p['id'], $now_utc]);
+                  ORDER BY COALESCE(published_at, publish_at, created_at) $order", [$p['id'], $now_utc]);
 
 // Filtrar los episodios antes de renderizarlos (ej: ocultar premium si no tiene acceso)
 $episodes = kp_apply_filters('feed_rss_episodes', $episodes, $p);
